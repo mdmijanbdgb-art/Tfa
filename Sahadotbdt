@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SAHADOT — Live Predict</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;600;800&display=swap');
+    :root {
+      --bg: #030b08;
+      --neon: #ffd700;
+      --glow: #ffec8b;
+      --accent: #ffb300;
+      --smallColor: #00eaff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;min-height:100vh;
+      font-family:'Montserrat',system-ui,sans-serif;
+      background: radial-gradient(circle at 20% 30%, #0a1a10 0%, #000 80%), var(--bg);
+      color:var(--neon);
+      display:flex;align-items:center;justify-content:center;
+      padding:32px;overflow:auto;
+      animation: bgMove 10s linear infinite alternate;
+    }
+    @keyframes bgMove{
+      from{background-position:0 0;}
+      to{background-position:100% 100%;}
+    }
+    .matrix{
+      position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0.15;
+      background-image:url('https://www.transparenttextures.com/patterns/cubes.png');
+      mix-blend-mode:screen;
+      animation: flicker 2s infinite alternate;
+    }
+    @keyframes flicker{
+      0%{opacity:0.1;}
+      100%{opacity:0.25;}
+    }
+    .container{
+      width:100%;max-width:420px;z-index:1;padding:30px;
+      border-radius:20px;
+      background:rgba(0,0,0,0.45);
+      box-shadow:0 0 30px rgba(255,215,0,0.2), inset 0 0 25px rgba(255,215,0,0.1);
+      border:1px solid rgba(255,215,0,0.25);
+      backdrop-filter:blur(10px);
+      animation: containerGlow 3s ease-in-out infinite alternate;
+    }
+    @keyframes containerGlow{
+      from{box-shadow:0 0 20px rgba(255,215,0,0.1);}
+      to{box-shadow:0 0 40px rgba(255,215,0,0.35);}
+    }
+    .title{text-align:center;margin-bottom:20px;}
+    .title h1{
+      font-size:25px;margin:0;
+      color:var(--neon);
+      text-shadow:0 0 20px var(--glow), 0 0 40px var(--accent);
+      animation: neonPulse 2s infinite alternate;
+      letter-spacing:1px;
+    }
+    @keyframes neonPulse{
+      from{text-shadow:0 0 10px var(--accent);}
+      to{text-shadow:0 0 35px var(--glow), 0 0 50px var(--neon);}
+    }
+    .field{display:flex;align-items:center;justify-content:space-between;margin:16px 0;}
+    .label{font-size:14px;opacity:0.9;font-weight:700;letter-spacing:0.5px;}
+    .value{
+      background:rgba(255,215,0,0.12);
+      padding:10px 14px;border-radius:12px;border:1px solid rgba(255,215,0,0.25);
+      min-width:140px;text-align:center;font-weight:800;
+      color:var(--neon);
+      box-shadow:0 0 15px rgba(255,215,0,0.1) inset, 0 0 15px rgba(255,215,0,0.25);
+      transition:all 0.4s ease;
+    }
+    .value.animate{
+      animation:flash 1.2s ease;
+    }
+    @keyframes flash{
+      0%{transform:scale(1);text-shadow:0 0 15px var(--glow);}
+      50%{transform:scale(1.3);text-shadow:0 0 35px var(--accent);}
+      100%{transform:scale(1);}
+    }
+    .pred-box{display:flex;gap:12px;align-items:center;}
+    .pred-pill{
+      padding:12px 18px;border-radius:12px;
+      border:1px solid rgba(255,215,0,0.3);
+      background:linear-gradient(180deg,rgba(255,215,0,0.15),rgba(255,215,0,0.08));
+      font-weight:800;color:var(--neon);
+      text-shadow:0 0 15px rgba(255,215,0,0.4);
+      transition:all 0.3s;
+    }
+    .pred-pill.big{
+      color:var(--neon);
+      text-shadow:0 0 25px var(--glow),0 0 40px var(--accent);
+    }
+    .pred-pill.small{
+      color:var(--smallColor);
+      text-shadow:0 0 25px var(--smallColor),0 0 40px rgba(0,234,255,0.6);
+    }
+    .pred-pill:hover{
+      transform:scale(1.1);
+      box-shadow:0 0 25px rgba(255,215,0,0.4);
+    }
+    .live{
+      display:flex;align-items:center;gap:10px;margin-top:10px;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse{
+      0%{opacity:0.7;transform:scale(1);}
+      50%{opacity:1;transform:scale(1.05);}
+      100%{opacity:0.8;transform:scale(1);}
+    }
+    .check{
+      width:22px;height:22px;border-radius:5px;
+      background:linear-gradient(180deg,var(--neon),#fff2b0);
+      box-shadow:0 0 20px rgba(255,215,0,0.5);
+      display:flex;align-items:center;justify-content:center;font-size:12px;
+      color:#000;font-weight:900;
+    }
+    .footer-note{
+      font-size:14px;margin-top:16px;text-align:center;
+      color:var(--neon);font-weight:800;
+      text-shadow:0 0 15px rgba(255,215,0,0.5);
+      letter-spacing:0.5px;
+    }
+    #history{
+      margin-top:10px;
+      max-height:200px;
+      overflow-y:auto;
+      border-top:1px solid rgba(255,215,0,0.3);
+      padding-top:10px;
+      font-size:14px;
+      font-weight:700;
+      color:var(--neon);
+      text-shadow:0 0 8px rgba(255,215,0,0.3);
+      scroll-behavior:smooth;
+    }
+    #history div{
+      margin:4px 0;
+      padding:4px 8px;
+      border-left:2px solid var(--accent);
+      background:rgba(255,215,0,0.05);
+      border-radius:6px;
+      animation: fadeIn 0.4s ease;
+    }
+    @keyframes fadeIn{
+      from{opacity:0;transform:translateY(-4px);}
+      to{opacity:1;transform:translateY(0);}
+    }
+    #historyToggle{
+      margin-top:16px;
+      padding:10px 14px;
+      border:none;
+      border-radius:8px;
+      background:linear-gradient(90deg,var(--neon),#fff5b5);
+      color:#000;
+      font-weight:800;
+      cursor:pointer;
+      box-shadow:0 0 20px rgba(255,215,0,0.4);
+      transition:all 0.3s;
+    }
+    #historyToggle:hover{
+      transform:scale(1.1);
+      box-shadow:0 0 40px rgba(255,215,0,0.6);
+    }
+
+    /* Password Screen */
+    #passwordScreen{
+      position:fixed;inset:0;background:rgba(0,0,0,0.96);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      color:var(--neon);z-index:10;text-align:center;
+      text-shadow:0 0 20px var(--glow);
+    }
+    #passwordScreen input{
+      padding:10px 16px;border-radius:10px;border:1px solid var(--neon);
+      background:rgba(0,0,0,0.6);color:var(--neon);font-size:16px;margin-top:10px;text-align:center;
+      box-shadow:0 0 15px rgba(255,215,0,0.3) inset;
+    }
+    #passwordScreen button{
+      margin-top:12px;padding:10px 18px;border:none;border-radius:8px;
+      background:linear-gradient(90deg,var(--neon),#fff2b0);color:#000;
+      font-weight:700;cursor:pointer;
+      box-shadow:0 0 25px rgba(255,215,0,0.4);
+      transition:all 0.3s;
+    }
+    #passwordScreen button:hover{
+      transform:scale(1.08);
+    }
+    #passwordScreen .telegram-link{
+      display:flex;flex-direction:column;align-items:center;margin-top:20px;text-decoration:none;color:var(--neon);
+      font-weight:800;animation: glowLink 2s infinite alternate;
+    }
+    @keyframes glowLink{
+      from{text-shadow:0 0 10px var(--accent);}
+      to{text-shadow:0 0 25px var(--glow);}
+    }
+    #passwordScreen .telegram-link img{
+      width:80px;height:80px;margin-bottom:8px;filter:drop-shadow(0 0 10px var(--neon));
+    }
+    #passwordScreen .telegram-link span{
+      font-size:18px;
+    }
+  </style>
+</head>
+<body>
+  <div id="passwordScreen">
+    <h2>🔒 পাসওয়ার্ড দিন</h2>
+    <input type="password" id="pass" placeholder="Enter password..." />
+    <button onclick="checkPass()">Enter</button>
+    <a href="https://t.me/tiktok_tutorial_01" target="_blank" class="telegram-link">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/8/82/Telegram_logo.svg" alt="Telegram" />
+      <span>পাসওয়ার্ড নিতে এখানে ক্লিক করো</span>
+    </a>
+  </div>
+
+  <div class="matrix"></div>
+  <div class="container" id="mainApp" style="display:none;">
+    <div class="title"><h1>SAHADOT — LIVE PREDICT</h1></div>
+
+    <div class="field">
+      <div class="label">PERIOD:</div>
+      <div class="value" id="period">10359</div>
+    </div>
+
+    <div class="field">
+      <div class="label">SIGNAL:</div>
+      <div class="value" id="signal">Big</div>
+    </div>
+
+    <div class="field">
+      <div class="label">PREDICTED:</div>
+      <div class="pred-box">
+        <div class="pred-pill" id="pred">8/9</div>
+      </div>
+    </div>
+
+    <div class="live">
+      <div class="check">✔</div>
+      <div><span>LIVE DATA UPDATED!</span></div>
+    </div>
+
+    <div class="footer-note" id="countdownText">⏱ পরবর্তী প্রেডিকশন ৬০ সেকেন্ড পরে আসবে...</div>
+
+    <button id="historyToggle">View History</button>
+    <div id="history" style="display:none;"></div>
+  </div>
+
+  <script>
+    function checkPass(){
+      const val = document.getElementById("pass").value;
+      if(val === "00"){
+        document.getElementById("passwordScreen").style.display = "none";
+        document.getElementById("mainApp").style.display = "block";
+      } else {
+        alert("❌ ভুল পাসওয়ার্ড! সঠিক পাসওয়ার্ড দিন।");
+      }
+    }
+
+    const pattern = ["Big","Small","Big","Small","Big","Small","Small","Big","Big","Small"];
+    const signalEl = document.getElementById("signal");
+    const periodEl = document.getElementById("period");
+    const predEl = document.getElementById("pred");
+    const countdownText = document.getElementById("countdownText");
+    const historyEl = document.getElementById("history");
+    const historyToggle = document.getElementById("historyToggle");
+    const BDT_OFFSET_MIN = 6 * 60;
+
+    function nowInBDT(){
+      const now = new Date();
+      const utc = now.getTime() + now.getTimezoneOffset()*60000;
+      return new Date(utc + BDT_OFFSET_MIN*60000);
+    }
+
+    function getPeriod(){
+      const bdt = nowInBDT();
+      const hour = bdt.getHours();
+      const minute = bdt.getMinutes();
+      const basePeriod = 10390;
+      const baseHour = 12;
+      const baseMinute = 29;
+      const diffMinutes = (hour - baseHour) * 60 + (minute - baseMinute);
+      const periodNumber = basePeriod + diffMinutes;
+      return periodNumber.toString().padStart(6, '0');
+    }
+
+    function randomSignal(){
+      return pattern[Math.floor(Math.random()*pattern.length)];
+    }
+
+    // 🎯 রেন্ডম নাম্বার তৈরি ফাংশন
+    function randomNumbersFor(signal){
+      let rangeStart, rangeEnd;
+      if(signal === "Big"){
+        rangeStart = 5;
+        rangeEnd = 9;
+      } else {
+        rangeStart = 0;
+        rangeEnd = 4;
+      }
+      const num1 = Math.floor(Math.random() * (rangeEnd - rangeStart + 1)) + rangeStart;
+      let num2;
+      do {
+        num2 = Math.floor(Math.random() * (rangeEnd - rangeStart + 1)) + rangeStart;
+      } while(num2 === num1);
+      return `${num1}/${num2}`;
+    }
+
+    function predictNow(){
+      const signal = randomSignal();
+      const period = getPeriod();
+      const pred = randomNumbersFor(signal);
+
+      periodEl.textContent = period;
+      signalEl.textContent = signal;
+      signalEl.classList.add("animate");
+
+      predEl.textContent = pred;
+      predEl.className = "pred-pill " + (signal === "Big" ? "big" : "small");
+
+      const entry = document.createElement("div");
+      entry.textContent = `${period} = ${signal} (${pred})`;
+      historyEl.prepend(entry);
+
+      setTimeout(()=>signalEl.classList.remove("animate"),1200);
+    }
+
+    function alignToMinute(){
+      const bdt = nowInBDT();
+      const seconds = bdt.getSeconds();
+      const msToNext = (60-seconds)*1000 - bdt.getMilliseconds();
+      predictNow();
+      setTimeout(()=>{
+        predictNow();
+        setInterval(predictNow,60000);
+      }, msToNext);
+    }
+
+    function updateCountdown(){
+      const bdt = nowInBDT();
+      const sec = bdt.getSeconds();
+      const remain = 60 - sec;
+      countdownText.textContent = `⏱ পরবর্তী প্রেডিকশন ${remain} সেকেন্ড পরে আসবে...`;
+    }
+
+    historyToggle.addEventListener("click", ()=>{
+      if(historyEl.style.display === "none"){
+        historyEl.style.display = "block";
+        historyToggle.textContent = "Hide History";
+      } else {
+        historyEl.style.display = "none";
+        historyToggle.textContent = "View History";
+      }
+    });
+
+    alignToMinute();
+    setInterval(updateCountdown,1000);
+  </script>
+</body>
+</html>
